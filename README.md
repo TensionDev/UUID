@@ -24,7 +24,7 @@ This project references the following documents for implementation.
   - v7 (Unix time + randomness)  
 - Converters:  
   - `ToGuid()` and `FromGuid(Guid)`  
-  - `ToByteArray()` and `FromBytes(byte[])`  
+  - `ToByteArray()` and `new Uuid(byte[])`
 - Parsing utilities:  
   - `Parse(string)`  
   - `TryParse(string, out Uuid)`  
@@ -78,12 +78,29 @@ bool isValid = Uuid.TryParse("550e8400-e29b-41d4-a716-446655440000", out var par
 ```
 
 ### Byte Conversions
+
+All raw binary input to `new Uuid(byte[])` is interpreted in big-endian (network) byte order, regardless of the UUID's variant bits. The constructor does not infer byte ordering from the variant or automatically swap fields. `Uuid.ToByteArray()` also returns big-endian bytes.
+
 ```csharp
 using TensionDev.UUID;
 
 byte[] bytes = uuid.ToByteArray();
-Uuid fromBytes = Uuid.FromBytes(bytes);
+Uuid fromBytes = new Uuid(bytes);
 ```
+
+For Microsoft mixed-endian bytes, such as those returned by `Guid.ToByteArray()`, construct a `Guid` first and then use `Uuid.FromGuid()`:
+
+```csharp
+using System;
+using TensionDev.UUID;
+
+Uuid fromMicrosoftBytes = Uuid.FromGuid(new Guid(microsoftBytes));
+Guid guid = uuid.ToGuid();
+```
+
+`Uuid.FromGuid()` and `ToGuid()` preserve the UUID value without requiring manual byte swapping. In the Microsoft byte representation, the first 4-byte field and the next two 2-byte fields are reversed relative to big-endian ordering; the remaining 8 bytes are unchanged.
+
+`UuidValidator.MatchRepresentation(canonicalString, binaryRepresentation)` is a comparison API: it checks both big-endian and Microsoft mixed-endian representations against the supplied canonical string, regardless of variant bits. It does not convert the input or change the constructor's big-endian contract.
 
 ### String Formatting
 ```csharp

@@ -356,6 +356,46 @@ namespace TensionDev.UUID.Tests
             Assert.Equal(guid, uuid.ToGuid());
         }
 
+#if NET9_0_OR_GREATER
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void TestVersion7GuidAndUuidUseExpectedByteArrayLayouts(bool useExplicitTimestamp)
+        {
+            const long unixMilliseconds = 0x0123456789ab;
+            Guid guid = useExplicitTimestamp
+                ? Guid.CreateVersion7(DateTimeOffset.FromUnixTimeMilliseconds(unixMilliseconds))
+                : Guid.CreateVersion7();
+            string canonical = guid.ToString("D");
+            Uuid uuid = Uuid.Parse(canonical);
+
+            // Derive network bytes from the text independently of either byte-array API.
+            byte[] expectedUuidBytes = Convert.FromHexString(canonical.Replace("-", ""));
+            byte[] expectedGuidBytes = [
+                expectedUuidBytes[3], expectedUuidBytes[2], expectedUuidBytes[1], expectedUuidBytes[0],
+                expectedUuidBytes[5], expectedUuidBytes[4],
+                expectedUuidBytes[7], expectedUuidBytes[6],
+                expectedUuidBytes[8], expectedUuidBytes[9], expectedUuidBytes[10], expectedUuidBytes[11],
+                expectedUuidBytes[12], expectedUuidBytes[13], expectedUuidBytes[14], expectedUuidBytes[15]
+            ];
+
+            Assert.Equal(7, expectedUuidBytes[6] >> 4);
+            Assert.Equal(0x80, expectedUuidBytes[8] & 0xc0);
+            if (useExplicitTimestamp)
+                Assert.Equal(new byte[] { 0x01, 0x23, 0x45, 0x67, 0x89, 0xab }, expectedUuidBytes[..6]);
+
+            Assert.Equal(canonical, uuid.ToString("D"));
+            Assert.Equal(expectedUuidBytes, uuid.ToByteArray());
+            Assert.Equal(expectedGuidBytes, guid.ToByteArray());
+            Assert.Equal(expectedGuidBytes, guid.ToByteArray(bigEndian: false));
+            Assert.Equal(expectedUuidBytes, guid.ToByteArray(bigEndian: true));
+            Assert.Equal(expectedUuidBytes, Uuid.FromGuid(guid).ToByteArray());
+            Assert.Equal(guid, uuid.ToGuid());
+            Assert.Equal(canonical, new Uuid(guid.ToByteArray(bigEndian: true)).ToString("D"));
+            Assert.Equal(guid, new Guid(uuid.ToByteArray(), bigEndian: true));
+        }
+#endif
+
         [Fact]
         public void TestGuidAndUuidInterpretSameByteSequenceDifferently()
         {

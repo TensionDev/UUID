@@ -329,7 +329,9 @@ namespace TensionDev.UUID
         /// <returns>The hash code for this instance.</returns>
         public override int GetHashCode()
         {
-            return (_time_low, _time_mid, _time_hi_and_version, _clock_seq_hi_and_reserved, _clock_seq_low, _node).GetHashCode();
+            // Hash the node bytes by value, just as Equals compares them.
+            return (_time_low, _time_mid, _time_hi_and_version, _clock_seq_hi_and_reserved, _clock_seq_low,
+                (_node[0], _node[1], _node[2], _node[3], _node[4], _node[5])).GetHashCode();
         }
 
         /// <summary>

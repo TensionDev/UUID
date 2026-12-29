@@ -1,5 +1,6 @@
 ﻿using System;
 using Xunit;
+using System.Collections.Generic;
 
 namespace TensionDev.UUID.Tests
 {
@@ -325,6 +326,47 @@ namespace TensionDev.UUID.Tests
 
             bool actualResult = uuid1.Equals(uuid2);
             Assert.True(actualResult);
+        }
+
+        [Fact]
+        public void TestEqualUuidsWorkAsHashKeys()
+        {
+            const string canonical = "7d444840-9dc0-11d1-b245-5ffdce74fad2";
+            Uuid expected = new Uuid(canonical);
+            Uuid[] equivalents = [
+                new Uuid(canonical),
+                Uuid.Parse(canonical.ToUpperInvariant()),
+                Uuid.Parse(expected.ToString("N")),
+                Uuid.Parse(expected.ToString("B")),
+                Uuid.Parse(expected.ToString("P")),
+                new Uuid(expected.ToByteArray()),
+                Uuid.FromGuid(expected.ToGuid())
+            ];
+            HashSet<Uuid> set = new HashSet<Uuid> { expected };
+            Dictionary<Uuid, string> dictionary = new Dictionary<Uuid, string> { [expected] = canonical };
+
+            foreach (Uuid actual in equivalents)
+            {
+                Assert.NotSame(expected, actual);
+                Assert.Equal(expected, actual);
+                Assert.Equal(expected.GetHashCode(), actual.GetHashCode());
+                Assert.False(set.Add(actual));
+                Assert.True(dictionary.TryGetValue(actual, out string value));
+                Assert.Equal(canonical, value);
+            }
+        }
+
+        [Theory]
+        [InlineData("00000000-0000-0000-0000-000000000000")]
+        [InlineData("ffffffff-ffff-ffff-ffff-ffffffffffff")]
+        [InlineData("7d444840-9dc0-11d1-b245-5ffdce74fad2")]
+        public void TestEqualBoundaryUuidsHaveEqualHashCodes(string canonical)
+        {
+            Uuid first = new Uuid(canonical);
+            Uuid second = new Uuid(canonical);
+
+            Assert.Equal(first, second);
+            Assert.Equal(first.GetHashCode(), second.GetHashCode());
         }
 
         [Fact]

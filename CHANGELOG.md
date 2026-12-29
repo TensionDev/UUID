@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## [v2.7.1] - 2026-12-29
+[v2.7.1](https://github.com/TensionDev/UUID/releases/tag/v2.7.1)
+
+### Fixed
+- Fixed `Uuid.GetHashCode()` to hash Node ID bytes by value, ensuring equal UUIDs have equal hash codes and work correctly as dictionary keys and hash set entries.
+
+
+## [v2.7.0] - 2026-12-24
+[v2.7.0](https://github.com/TensionDev/UUID/releases/tag/v2.7.0)
+
+### Fixed
+- Added UuidValidator to validate between Canonical Strings and binary formats.
+
+
 ## [v2.6.0] - 2026-11-08
 [v2.6.0](https://github.com/TensionDev/UUID/releases/tag/v2.6.0)
 
